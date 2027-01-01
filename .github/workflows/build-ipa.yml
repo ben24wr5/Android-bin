@@ -73,9 +73,10 @@ jobs:
           xcrun simctl install "$ID" "$APP"
           xcrun simctl launch "$ID" com.ben24wr5.androidbin
           sleep 20
-          xcrun simctl io "$ID" screenshot duo.png
+          xcrun simctl io "$ID" screenshot --display=1 duo-outer.png
+          xcrun simctl io "$ID" screenshot --display=3 duo-inner.png
           xcrun simctl spawn "$ID" launchctl list | grep androidbin
       - uses: actions/upload-artifact@v4
         with:
           name: duo-screenshot
-          path: duo.png
+          path: duo-*.png
