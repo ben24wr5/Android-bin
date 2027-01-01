@@ -1,0 +1,52 @@
+name: Build IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode on this machine
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -vi -e beta -e candidate | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Build the app
+        run: |
+          set -euo pipefail
+          APP=out/Payload/AndroidBin.app
+          mkdir -p "$APP"
+          xcrun --sdk iphoneos swiftc -O -parse-as-library -swift-version 5 \
+            -module-name AndroidBin -target arm64-apple-ios16.0 \
+            ios/App.swift -o "$APP/AndroidBin"
+          cp ios/Info.plist "$APP/Info.plist"
+          cp ios/icons/*.png web/index.html "$APP/"
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Set :CFBundleVersion ${{ github.run_number }}" "$APP/Info.plist"
+          $PB -c "Add :DTPlatformName string iphoneos" "$APP/Info.plist"
+          $PB -c "Add :DTPlatformVersion string $SDK" "$APP/Info.plist"
+          $PB -c "Add :DTSDKName string iphoneos$SDK" "$APP/Info.plist"
+          plutil -lint "$APP/Info.plist"
+          plutil -convert binary1 "$APP/Info.plist"
+          printf 'APPL????' > "$APP/PkgInfo"
+          codesign --force --sign - "$APP"
+          (cd out && zip -qry ../AndroidBin.ipa Payload)
+          unzip -l AndroidBin.ipa
+          file "$APP/AndroidBin"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AndroidBin-ipa
+          path: AndroidBin.ipa
+      - name: Put the IPA on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" AndroidBin.ipa --target "$GITHUB_SHA" --latest \
+            --title "Android Bin (build ${{ github.run_number }})" \
+            --notes "Not signed by Apple. Install it with a sideloading app such as AltStore or Sideloadly, which signs it with your own Apple ID."

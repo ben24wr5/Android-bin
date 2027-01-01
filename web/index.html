@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Android Bin</title>
+<meta name="claude:search" content="Android Bin is a flick-to-throw game for iPhone Duo. Players flick made-up Android phones across a room into a bin, alone or two players at once with one on each half of the fold. It has a bright, flat iOS 7 look with thin numbers and a slide to play control.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+:root{color-scheme:light;--blue:#007aff;--red:#ff3b30;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#2b9fe6;color:#111;font:400 17px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+button{font:inherit;color:var(--blue);background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#play{position:fixed;inset:0;display:grid}
+.f{position:relative;overflow:hidden;color:#fff;text-align:center}
+.f canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:0;right:0;top:calc(var(--st) + 8px);pointer-events:none;line-height:1}
+.num{font-weight:200;font-size:clamp(46px,13vmin,100px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.sub{font-weight:400;font-size:16px;margin-top:4px}
+#play.two .num{font-size:clamp(42px,10vmin,84px)}
+#play.two .hud{top:10px}
+@media(orientation:portrait){#play.two{grid-template-rows:1fr 1fr}#play.two .f:last-child{order:-1;transform:rotate(180deg)}#play.two .f:last-child .hud{top:10px}#play.two .f:first-child{border-top:1px solid rgba(255,255,255,.8)}}
+@media(orientation:landscape){#play.two{grid-template-columns:1fr 1fr}#play.two .f+.f{border-left:1px solid rgba(255,255,255,.8)}#play.two .hud{top:calc(var(--st) + 12px)}}
+#pause{position:fixed;left:16px;top:calc(var(--st) + 4px);height:44px;min-width:56px;color:#fff;text-align:left;z-index:3}
+#play.two~#pause{left:50%;transform:translate(-50%,-50%);top:50%;text-align:center;background:#fff;color:var(--blue);border-radius:22px;padding:0 16px;height:44px}
+@media(orientation:portrait){#play.two~#pause{left:58px}}
+#right{position:fixed;right:16px;top:calc(var(--st) + 14px);color:#fff;font-weight:300;font-size:24px;line-height:1;z-index:3;pointer-events:none;font-variant-numeric:tabular-nums}
+#right i{display:inline-block;width:12px;height:12px;border:1.5px solid #fff;border-radius:50%;margin-left:4px}#right i.on{background:#fff}
+</style></head><body>
+<div id="play"></div>
+<button id="pause" hidden>Pause</button><div id="right" hidden></div>
+
+<style>
+#home{position:fixed;inset:0;z-index:5;pointer-events:none;color:#fff;transition:opacity .3s}
+#home>*{pointer-events:auto}
+#home header{position:absolute;left:0;right:0;top:calc(var(--st) + 4vh);text-align:center;pointer-events:none}
+h1{margin:0;font-weight:200;font-size:clamp(46px,13vmin,88px);line-height:1;letter-spacing:-.02em}
+header p{margin:8px 0 0;font-weight:300;font-size:18px}
+#sheet{position:absolute;left:0;right:0;bottom:0;padding:16px 24px calc(16px + var(--sb));background:rgba(248,248,250,.9);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);color:#111;display:grid;gap:12px;justify-items:center}
+#sheet>*{width:100%;max-width:400px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--blue);border-radius:5px;overflow:hidden}
+.seg button{min-height:44px;font-size:15px}.seg button+button{border-left:1px solid var(--blue)}.seg [aria-checked=true]{background:var(--blue);color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+#snd{width:51px;height:44px;position:relative}
+#snd::before{content:"";position:absolute;inset:6.5px 0;border-radius:16px;box-shadow:inset 0 0 0 1.5px #d1d1d6;transition:.25s}
+#snd::after{content:"";position:absolute;left:1.5px;top:8px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:.25s}
+#snd[aria-checked=true]::before{background:#4cd964;box-shadow:none}#snd[aria-checked=true]::after{left:21.5px}
+#slide{position:relative;height:60px;border-radius:12px;background:#dcdce1;touch-action:none;overflow:hidden}
+#slide span{font-weight:300;font-size:24px;padding-left:44px;background:linear-gradient(100deg,#55555a 40%,#fff 50%,#55555a 60%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3s linear infinite}
+@keyframes shine{from{background-position:120% 0}to{background-position:-40% 0}}
+#knob{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:9px;background:#fff;display:grid;place-items:center}
+#knob svg{width:22px;fill:none;stroke:var(--blue);stroke-width:1.8}
+@media(orientation:landscape){h1{font-size:clamp(40px,11vmin,88px)}#home header{right:50%}#sheet{left:50%;top:0;align-content:center;padding-top:calc(16px + var(--st))}}
+#dim{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:9}
+#alert{width:270px;border-radius:13px;background:rgba(248,248,248,.96);text-align:center;overflow:hidden;animation:drop .25s}
+@keyframes drop{from{transform:scale(1.18)}}
+#alert h2{font-size:17px;font-weight:600;margin:20px 16px 4px}#alert p{margin:0 16px 20px;font-size:14px;white-space:pre-line}
+#alert div{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #c8c7cc}#alert button{min-height:46px}#alert button+button{border-left:1px solid #c8c7cc;font-weight:600}
+@media(orientation:landscape){#dim{padding-left:50%}}@media(orientation:portrait){#dim{padding-top:50vh}}
+</style>
+<main id="home">
+ <header><h1>Android Bin</h1><p>Flick the phone. Hit the bin.</p></header>
+ <section id="sheet">
+  <div class="seg" id="players" role="radiogroup" aria-label="Players"><button role="radio" data-v="1">1 player</button><button role="radio" data-v="2">2 players</button></div>
+  <div class="seg" id="rules" role="radiogroup" aria-label="Rules"><button role="radio" data-v="a"></button><button role="radio" data-v="time">60 seconds</button></div>
+  <div class="row"><span id="best"></span><span style="display:flex;align-items:center;gap:10px">Sound <button id="snd" role="switch" aria-label="Sound"></button></span></div>
+  <button id="slide" aria-label="Play"><span>slide to play</span><i id="knob"><svg viewBox="0 0 22 22"><path d="M2 11h17M12 4l7 7-7 7"/></svg></i></button>
+ </section>
+</main>
+<div id="dim" hidden><div id="alert" role="alertdialog" aria-modal="true" aria-labelledby="at" aria-describedby="ap"><h2 id="at"></h2><p id="ap"></p><div><button id="no"></button><button id="yes"></button></div></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let save={players:1,rule:'a',sound:true,best:{}};
+try{save={...save,...JSON.parse(localStorage.getItem('androidbin')||'{}')}}catch{}
+const store=()=>{try{localStorage.setItem('androidbin',JSON.stringify(save))}catch{}};
+let ac,g=null,run=false,fields=[],last=0,yes,no;
+
+function audio(){if(!save.sound)return null;try{ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume();return ac}catch{return null}}
+function tone(f,d=.1,v=.08,at=0,type='sine',to=f){const a=audio();if(!a)return;const o=a.createOscillator(),k=a.createGain(),t=a.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);k.gain.setValueAtTime(v,t);k.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(k).connect(a.destination);o.start(t);o.stop(t+d)}
+function noise(d,f,v){const a=audio();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(R()*2-1)*(1-i/c.length);const s=a.createBufferSource(),q=a.createBiquadFilter(),k=a.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;k.gain.value=v;s.connect(q).connect(k).connect(a.destination);s.start()}
+
+/* Made-up phones: body colour, two screen colours, lock-screen line, camera style */
+const PHONES=[
+ ['#2f3136','#ff9a3c','#ff2a68','2% battery',0],['#e8e8ec','#1ad6fd','#1d62f0','Storage full',1],
+ ['#3c5a78','#7be860','#0bb52a','Updating 1 of 94',2],['#8a4bd0','#ffdb4c','#ff7a00','Too hot. Cool down',0],
+ ['#1f6f5c','#c86dd7','#3023ae','17 apps crashed',1],['#c33b4e','#5ef0e4','#4a5cf5','No updates, ever',2]];
+const PW=.22,PH=.44,BH=.62,BR=.29,GRAV=5;
+
+class Field{
+ constructor(id){
+  this.id=id;this.el=document.createElement('section');this.el.className='f';
+  this.el.innerHTML='<canvas></canvas><div class="hud"><div class="num"></div><div class="sub"></div></div>';
+  this.cv=this.el.firstChild;this.c=this.cv.getContext('2d');this.num=this.el.querySelector('.num');this.sub=this.el.querySelector('.sub');
+  this.score=0;this.streak=0;this.live=[];this.bits=[];this.pops=[];this.pile=[];this.clock=R()*9;this.grab=null;this.k=Math.floor(R()*6);this.demo=1;this.note='';this.noteT=0;this.newPhone();
+  this.cv.addEventListener('pointerdown',e=>this.down(e));this.cv.addEventListener('pointermove',e=>this.move(e));
+  this.cv.addEventListener('pointerup',e=>this.up(e));this.cv.addEventListener('pointercancel',()=>{this.grab=null});
+ }
+ newPhone(){this.k=(this.k+1+Math.floor(R()*4))%6;this.hold={dx:0,dy:0,in:0}}
+ layout(){
+  const w=this.el.clientWidth,h=this.el.clientHeight,d=Math.min(3,devicePixelRatio||1);
+  if(this.W!==w||this.H!==h||this.d!==d){this.W=w;this.H=h;this.d=d;this.cv.width=w*d;this.cv.height=h*d;this.grab=null}
+  this.wide=!g&&w>h||false;this.cx=this.wide?w*.25:w/2;this.hor=h*.37;this.U=Math.min((this.wide?w/2:w)*.95,h*.68);this.cam=(h*.93-this.hor)/this.U;
+ }
+ P(x,y,z){const s=1/(1+z);return[this.cx+x*s*this.U,this.hor+(this.cam-y)*s*this.U,s*this.U]}
+ bins(){
+  const n=g?this.score:3,z=1.3+Math.min(n,18)*.05,amp=!g||n<4?0:Math.min(.55,.12+n*.022),room=this.W/2/this.U*(1+z)-BR-.05;
+  const x=Math.sin(this.clock*(1+Math.min(n,30)*.02))*Math.min(amp,Math.max(0,room));
+  if(g&&g.players==1&&this.W>this.H*1.15){const o=Math.min(.75,room*.6);return[{x:-o*.8+x*.6,z,pts:1},{x:o+x*.6,z:z+.55,pts:3,gold:true}]}
+  return[{x,z,pts:1}];
+ }
+ rest(){return[this.cx,this.P(0,PH*.5+.02,0)[1]]}
+ pt(e){const r=this.cv.getBoundingClientRect(),flip=this.id==1&&this.W>0&&matchMedia('(orientation:portrait)').matches;let x=e.clientX-r.left,y=e.clientY-r.top;return flip?[this.W-x,this.H-y]:[x,y]}
+ down(e){if(!run||this.grab)return;audio();const[x,y]=this.pt(e);try{this.cv.setPointerCapture(e.pointerId)}catch{}this.grab={id:e.pointerId,x,y,h:[[x,y,performance.now()]]}}
+ move(e){const q=this.grab;if(!q||q.id!==e.pointerId)return;const[x,y]=this.pt(e),t=performance.now();q.h.push([x,y,t]);while(q.h.length>2&&t-q.h[0][2]>110)q.h.shift();
+  const m=this.H*.16;this.hold.dx=clamp(x-q.x,-this.W*.3,this.W*.3);this.hold.dy=clamp(y-q.y,-m,m*.3)}
+ up(e){const q=this.grab;if(!q||q.id!==e.pointerId)return;this.grab=null;if(!run)return;const[x,y]=this.pt(e),t=performance.now(),a=q.h[0],dt=Math.max(16,t-a[2])/1000,vx=(x-a[0])/dt,vy=(y-a[1])/dt;
+  if(vy<-220&&y-a[1]<-12)this.toss(Math.atan2(vx,-vy),Math.hypot(vx,vy))}
+ toss(ang,speed){
+  const[rx,ry]=this.rest(),sx=rx+this.hold.dx,sy=ry+this.hold.dy;let best=null,bd=9;
+  const bs=this.bins();for(const b of bs){const p=this.P(b.x,BH,b.z),d=Math.abs(Math.atan2(p[0]-sx,sy-p[1])-ang);if(d<bd){bd=d;best=b}}
+  const p=this.P(best.x,BH,best.z),ideal=900+this.H*.9,q=Math.log(clamp((speed??ideal)/ideal,.2,5));
+  // a relaxed power curve: near enough is good enough, wild flicks still miss
+  const off=Math.sign(q)*Math.max(0,Math.abs(q)-.5)*.6,zL=Math.max(.3,best.z*(1+off));
+  let xL=((sx+Math.tan(clamp(ang,-1.2,1.2))*(sy-p[1]))-this.cx)/p[2];
+  if(Math.abs(xL-best.x)<BR*1.5)xL+=(best.x-xL)*.4;
+  const y0=clamp(this.cam-(sy-this.hor)/this.U,.05,1),x0=(sx-this.cx)/this.U,T=.6+.14*zL;
+  this.live.push({k:this.k,x:x0,y:y0,z:0,vx:(xL-x0)/T,vz:zL/T,vy:(BH-y0+GRAV*T*T/2)/T,r:0,vr:(R()-.5)*5,f:0,vf:7+R()*5,age:0,st:'fly',b:0});
+  if(g){noise(.22,900,.25)}this.newPhone();this.hold.in=-.22;
+ }
+ say(t){this.note=t;this.noteT=1.6}
+ miss(p){if(p.missed)return;p.missed=true;p.crack=true;if(!g)return;this.streak=0;noise(.16,3200,.35);tone(180,.12,.06,0,'triangle',80);
+  if(g.players==1&&g.rule=='a'&&run){g.lives--;hud();if(g.lives<=0)finish()}}
+ got(p,b){p.st='in';p.b=b.gold?1:0;p.off=[p.x-b.x,p.z-b.z];this.pile[p.b]=Math.min(9,(this.pile[p.b]||0)+1);if(!g)return;if(!run)return;
+  this.streak++;this.score+=b.pts;noise(.1,500,.6);[0,4,7].forEach((s,i)=>tone(523*2**((s+Math.min(this.streak,8))/12),.2,.06,i*.06));
+  const q=this.P(b.x,BH+.25,b.z);this.pops.push({x:q[0],y:q[1],t:0,s:'+'+b.pts});if(this.streak>2)this.say(this.streak+' in a row');hud();
+  if(g.players==2&&g.rule=='a'&&this.score>=10)finish()}
+ step(dt){
+  this.clock+=dt;this.noteT-=dt;const bs=this.bins();
+  if(!this.grab){const k=Math.exp(-14*dt);this.hold.dx*=k;this.hold.dy*=k}
+  this.hold.in=Math.min(1,this.hold.in+dt*5);
+  if(!g&&!calm){this.demo-=dt;if(this.demo<0){this.demo=1.15;const b=bs[0],[rx,ry]=this.rest(),p=this.P(b.x,BH,b.z);this.toss(Math.atan2(p[0]-rx,ry-p[1])+(R()<.25?.25:0))}}
+  const sub=3,h=dt/sub;
+  for(const p of this.live){
+   p.age+=dt;p.r+=p.vr*dt;p.f+=p.vf*dt;
+   if(p.st=='in'){const b=bs[p.b]||bs[0];p.off[0]*=.93;p.off[1]*=.93;p.x=b.x+p.off[0];p.z=b.z+p.off[1];p.vy-=GRAV*dt;p.y+=p.vy*dt;if(p.y<.2)p.dead=true;continue}
+   if(p.st=='down'){p.fade=(p.fade||0)+dt;if(p.fade>1.3)p.dead=true;continue}
+   for(let i=0;i<sub;i++){
+    const oy=p.y;p.vy-=GRAV*h;p.x+=p.vx*h;p.y+=p.vy*h;p.z+=p.vz*h;
+    for(const b of bs){
+     const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz);
+     if(oy>=BH&&p.y<BH&&p.vy<0){
+      if(d<BR*.92){this.got(p,b);break}
+      if(d<BR*1.18&&!p.rim){p.rim=true;p.vy=1.25;p.vx=-dx*2;p.vz=-dz*2;p.y=BH+.001;if(g)tone(900,.12,.07,0,'triangle');break}
+     }else if(p.y<BH&&d<BR*1.08&&p.st=='fly'){const nx=dx/(d||1),nz=dz/(d||1),v=p.vx*nx+p.vz*nz;if(v<0){p.vx-=1.5*v*nx;p.vz-=1.5*v*nz;if(g)tone(240,.1,.08,0,'triangle')}}
+    }
+    if(p.st!='fly')break;
+    if(p.z>4){p.z=4;p.vz*=-.3}
+    if(p.y<.06){p.y=.06;this.miss(p);if(p.n===undefined)for(let j=0;j<8;j++)this.bits.push({x:p.x,y:.06,z:p.z,vx:(R()-.5)*1.6,vy:.6+R()*1.2,vz:(R()-.5)*1.2,t:0});p.n=(p.n||0)+1;p.vy=-p.vy*.32;p.vx*=.5;p.vz*=.5;p.vr*=.4;if(p.n>2){p.st='down';p.vr=0;p.vf=0;break}}
+   }
+  }
+  this.live=this.live.filter(p=>!p.dead);
+  for(const b of this.bits){b.t+=dt;b.vy-=GRAV*dt;b.x+=b.vx*dt;b.y=Math.max(0,b.y+b.vy*dt);b.z=Math.max(-.3,b.z+b.vz*dt)}this.bits=this.bits.filter(b=>b.t<.8);
+  for(const p of this.pops)p.t+=dt;this.pops=this.pops.filter(p=>p.t<.9);
+ }
+ phone(x,y,u,k,rot=0,flip=0,crack=false,al=1){
+  const c=this.c,[body,a,b,msg,cam]=PHONES[k],w=PW*u,h=PH*u,cs=Math.cos(flip),r=w*.17;
+  c.save();c.globalAlpha=al;c.translate(x,y);c.rotate(rot);c.scale(1,Math.abs(cs)<.08?.08:cs);
+  c.fillStyle=body;c.beginPath();c.roundRect(-w/2,-h/2,w,h,r);c.fill();c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=Math.max(.5,w*.012);c.stroke();
+  if(cs>0){
+   const m=w*.05,gr=c.createLinearGradient(0,-h/2,0,h/2);gr.addColorStop(0,a);gr.addColorStop(1,b);c.fillStyle=gr;c.beginPath();c.roundRect(-w/2+m,-h/2+m,w-2*m,h-2*m,r*.75);c.fill();
+   c.fillStyle='#111';c.beginPath();c.arc(0,-h/2+m*2.5,w*.035,0,7);c.fill();
+   c.fillStyle='#fff';c.textAlign='center';
+   if(w>30){c.font=`200 ${w*.3}px "Helvetica Neue",Helvetica,Arial,sans-serif`;c.fillText('9:41',0,-h*.2);
+    c.fillStyle='rgba(255,255,255,.28)';c.beginPath();c.roundRect(-w*.41,-h*.08,w*.82,h*.11,w*.05);c.fill();
+    c.fillStyle='#fff';c.font=`400 ${w*.088}px "Helvetica Neue",Helvetica,Arial,sans-serif`;c.fillText(msg,0,-h*.01)}
+   c.strokeStyle='#fff';c.lineWidth=w*.022;const by=h*.4,q=w*.05;
+   c.beginPath();c.moveTo(-w*.22+q,by-q);c.lineTo(-w*.22-q,by);c.lineTo(-w*.22+q,by+q);c.closePath();c.stroke();
+   c.beginPath();c.arc(0,by,q,0,7);c.stroke();c.strokeRect(w*.22-q*.9,by-q*.9,q*1.8,q*1.8);
+   if(crack){c.strokeStyle='rgba(255,255,255,.95)';c.lineWidth=w*.02;c.beginPath();for(const[i,j]of[[-.42,-.3],[.4,-.42],[.44,.1],[.2,.45],[-.4,.3]]){c.moveTo(w*.08,-h*.05);c.lineTo(w*i*.5,h*j*.35);c.lineTo(w*i,h*j)}c.stroke()}
+  }else{
+   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();
+   if(cam==0)c.roundRect(-w*.42,h*.26,w*.84,h*.12,w*.06);else if(cam==1)c.arc(0,h*.27,w*.27,0,7);else c.roundRect(-w*.4,h*.1,w*.26,h*.32,w*.12);c.fill();
+   c.fillStyle='#0b0b0d';for(let i=0;i<3;i++){c.beginPath();cam==2?c.arc(-w*.27,h*(.17+i*.09),w*.075,0,7):c.arc((i-1)*w*(cam?.15:.24),h*(cam?.27:.32),w*(cam?.065:.08),0,7);c.fill()}
+  }
+  c.restore();
+ }
+ bin(b,i,front){
+  const c=this.c,[x,yt,s]=this.P(b.x,BH,b.z),yb=this.P(b.x,0,b.z)[1],rt=BR*s,rb=BR*.78*s,e=.26,line=b.gold?'#ffb400':'#fff';
+  const side=()=>{c.beginPath();c.moveTo(x-rt,yt);c.lineTo(x-rb,yb);c.ellipse(x,yb,rb,rb*e,0,Math.PI,0,true);c.lineTo(x+rt,yt);c.ellipse(x,yt,rt,rt*e,0,0,Math.PI,false);c.closePath()};
+  c.lineWidth=Math.max(1.5,s*.013);
+  if(!front){
+   c.fillStyle='rgba(0,40,90,.14)';c.beginPath();c.ellipse(x,yb+rb*.1,rb*1.35,rb*.36,0,0,7);c.fill();
+   c.fillStyle=b.gold?'rgba(190,120,0,.55)':'rgba(20,70,130,.45)';c.beginPath();c.ellipse(x,yt,rt,rt*e,0,0,7);c.fill();c.strokeStyle=line;c.stroke();
+   c.save();side();c.clip();const n=this.pile[i]||0;for(let j=0;j<n;j++){const a=j*2.4;this.phone(x+Math.sin(a)*rb*.45,yb-(.1+j*.035)*s,s*.8,(j*5+1)%6,a*1.7,0)}c.restore();
+   return}
+  side();c.fillStyle=b.gold?'rgba(255,214,90,.6)':'rgba(255,255,255,.5)';c.fill();
+  c.strokeStyle=line;c.beginPath();c.moveTo(x-rt,yt);c.lineTo(x-rb,yb);c.ellipse(x,yb,rb,rb*e,0,Math.PI,0,true);c.lineTo(x+rt,yt);c.stroke();
+  c.globalAlpha=.8;for(let j=-2;j<=2;j++){const q=j/3;c.beginPath();c.moveTo(x+rt*q,yt+rt*e*Math.sqrt(1-q*q));c.lineTo(x+rb*q,yb+rb*e*Math.sqrt(1-q*q));c.stroke()}c.globalAlpha=1;
+  c.lineWidth*=1.8;c.beginPath();c.ellipse(x,yt,rt,rt*e,0,0,Math.PI);c.stroke();
+  if(b.gold){c.fillStyle='#8a5200';c.textAlign='center';c.font=`600 ${Math.max(13,s*.13)}px "Helvetica Neue",Helvetica,Arial,sans-serif`;c.fillText('×3',x,(yt+yb)/2+s*.06)}
+ }
+ draw(){
+  const c=this.c,{W,H}=this;c.setTransform(this.d,0,0,this.d,0,0);
+  const pal=this.id?['#ff5e3a','#ff2a68','#ffc3b0']:['#1d77ef','#81f3fd','#e9fbff'],fl=this.P(0,0,4)[1];
+  let q=c.createLinearGradient(0,0,0,fl);q.addColorStop(0,pal[0]);q.addColorStop(1,this.id?'#ff8a7a':'#5fd3fb');c.fillStyle=q;c.fillRect(0,0,W,fl);
+  c.fillStyle='rgba(255,255,255,.13)';for(const[a,b,r]of[[.12,.5,.16],[.86,.28,.22],[.62,.72,.1],[.3,.2,.08]]){c.beginPath();c.arc(a*W,b*fl,r*Math.min(W,H),0,7);c.fill()}
+  q=c.createLinearGradient(0,fl,0,H);q.addColorStop(0,this.id?'#ffb3a8':'#a9e6fb');q.addColorStop(1,'#fff');c.fillStyle=q;c.fillRect(0,fl,W,H-fl);
+  c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=1;c.beginPath();for(let i=-14;i<=14;i++){const a=this.P(i*.5,0,4),b=this.P(i*.5,0,-.35);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])}for(const z of[0,.5,1.1,1.9,2.9,4]){const y=this.P(0,0,z)[1];c.moveTo(0,y);c.lineTo(W,y)}c.stroke();
+  const bs=this.bins(),items=[];
+  bs.forEach((b,i)=>items.push([b.z+.001,()=>{this.bin(b,i,false);for(const p of this.live)if(p.st=='in'&&(bs[p.b]?p.b:0)==i)fly(p);this.bin(b,i,true)}]));
+  const fly=p=>{const[x,y,s]=this.P(p.x,p.y,p.z);this.phone(x,y,s,p.k,p.r,p.st=='down'?0:p.f,p.crack,p.fade?clamp(2.6-p.fade*2,0,1):1)};
+  for(const p of this.live)if(p.st!='in')items.push([p.z,()=>{const[x,y,s]=this.P(p.x,0,p.z);c.fillStyle='rgba(0,40,90,.13)';c.beginPath();c.ellipse(x,y,s*.13,s*.035,0,0,7);c.fill();fly(p)}]);
+  items.sort((a,b)=>b[0]-a[0]).forEach(i=>i[1]());
+  c.fillStyle=this.id?'#ff2a68':'#1d62f0';for(const b of this.bits){const[x,y,s]=this.P(b.x,b.y,b.z);c.globalAlpha=1-b.t/.8;c.fillRect(x,y,s*.025,s*.025)}c.globalAlpha=1;
+  const[rx,ry]=this.rest(),k=clamp(this.hold.in,0,1);if(k>0){c.fillStyle='rgba(0,40,90,.12)';c.beginPath();c.ellipse(rx+this.hold.dx,this.P(0,0,0)[1],this.U*.16,this.U*.03,0,0,7);c.fill();this.phone(rx+this.hold.dx,ry+this.hold.dy+(1-k)*this.H*.3,this.U,this.k,this.hold.dx/this.W*.6)}
+  if(g&&!this.score&&!this.live.length&&!this.grab){c.strokeStyle=this.id?'#ff2a68':'#1d62f0';c.lineWidth=2.5;c.lineCap='round';const o=(this.clock*1.2%1),y=ry-this.U*.3-o*14;c.globalAlpha=1-o*.7;c.beginPath();c.moveTo(rx-11,y+8);c.lineTo(rx,y-2);c.lineTo(rx+11,y+8);c.stroke();c.globalAlpha=1}
+  c.fillStyle='#fff';c.textAlign='center';for(const p of this.pops){c.globalAlpha=1-p.t/.9;c.font='300 40px "Helvetica Neue",Helvetica,Arial,sans-serif';c.fillText(p.s,p.x,p.y-p.t*46)}c.globalAlpha=1;
+ }
+}
+
+const key=()=>save.rule=='a'?'miss':'time';
+function setFields(n){fields=Array.from({length:n},(_,i)=>new Field(i));$('play').className=n==2?'two':'';$('play').replaceChildren(...fields.map(f=>f.el))}
+function hud(){
+ for(const f of fields){f.num.textContent=g?f.score:'';let t='';
+  if(g){const clock=g.rule=='time'?Math.ceil(g.t)+' s':'First to 10';t=f.noteT>0?f.note:g.players==2?clock:`Best ${save.best[g.rule=='a'?'miss':'time']||0}`}
+  if(f.sub.textContent!==t)f.sub.textContent=t}
+ const solo=g&&g.players==1;$('right').hidden=!solo;$('pause').hidden=!g;
+ if(solo){const h=g.rule=='time'?Math.ceil(g.t)+'':[0,1,2].map(i=>`<i class="${i<g.lives?'on':''}"></i>`).join('');if($('right').innerHTML!==h)$('right').innerHTML=h;$('right').setAttribute('aria-label',g.rule=='time'?'Seconds left':g.lives+' misses left')}
+}
+function start(){g={players:save.players,rule:save.rule,lives:3,t:60};setFields(g.players);$('home').hidden=true;run=true;hud()}
+function home(){g=null;run=false;setFields(1);$('home').hidden=false;menu();hud()}
+function ask(t,p,n,y,fn,fy){run=false;for(const f of fields)f.grab=null;$('at').textContent=t;$('ap').textContent=p;$('no').textContent=n;$('yes').textContent=y;no=fn;yes=fy;$('dim').hidden=false;$('yes').focus({preventScroll:true})}
+function record(){if(g.players!=1)return false;const k=g.rule=='a'?'miss':'time',s=fields[0].score,top=s>(save.best[k]||0);if(top){save.best={...save.best,[k]:s};store()}return top}
+function pause(){if(run)ask('Paused',fields.map(f=>f.score).join(' – '),'End game','Resume',()=>{record();home()},()=>{run=true})}
+function finish(){
+ if(!run)return;run=false;[784,659,523].forEach((f,i)=>tone(f,.3,.07,i*.14));const cur=g;
+ setTimeout(()=>{if(g!==cur)return;
+  if(g.players==2){const[a,b]=fields.map(f=>f.score);ask(a==b?'It’s a draw':a>b?'Blue wins':'Red wins',`Blue ${a} – Red ${b}`,'Home','Play again',home,start)}
+  else{const top=record(),s=fields[0].score;ask(top?'New best score':g.rule=='a'?'Three misses':'Time’s up',`You scored ${s}.\nBest ${save.best[g.rule=='a'?'miss':'time']||0}`,'Home','Play again',home,start)}},750);
+}
+function menu(){
+ for(const b of $('players').children)b.setAttribute('aria-checked',b.dataset.v==save.players);
+ const r=$('rules').children;r[0].textContent=save.players==2?'First to 10':'3 misses';for(const b of r)b.setAttribute('aria-checked',b.dataset.v==save.rule);
+ $('best').textContent=save.players==2?'Blue v red':`Best score ${save.best[key()]||0}`;$('snd').setAttribute('aria-checked',!!save.sound);$('knob').style.transform='';
+}
+function tick(now){
+ const dt=Math.min(.04,(now-last)/1000);last=now;
+ const moving=$('dim').hidden;
+ if(run&&g.rule=='time'){g.t-=dt;if(g.t<=0){g.t=0;finish()}}
+ for(const f of fields){f.layout();if(f.W&&f.H){if(moving)f.step(dt);f.draw()}}
+ if(g)hud();requestAnimationFrame(tick);
+}
+$('players').onclick=e=>{const b=e.target.closest('button');if(b){save.players=+b.dataset.v;store();menu();tone(600,.05)}};
+$('rules').onclick=e=>{const b=e.target.closest('button');if(b){save.rule=b.dataset.v;store();menu();tone(600,.05)}};
+$('snd').onclick=()=>{save.sound=!save.sound;store();menu();tone(700)};
+$('pause').onclick=pause;
+$('yes').onclick=()=>{$('dim').hidden=true;yes()};$('no').onclick=()=>{$('dim').hidden=true;no()};
+document.addEventListener('visibilitychange',()=>document.hidden&&pause());
+document.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.key=='Escape')pause();if(e.code=='Space'&&run&&!e.repeat&&e.target===document.body){e.preventDefault();const f=fields[0],b=f.bins()[0],p=f.P(b.x,BH,b.z),r=f.rest();f.toss(Math.atan2(p[0]-r[0],r[1]-p[1]))}});
+{ // drag the knob, or simply tap it
+ const el=$('slide'),kn=$('knob');let x0=null,dx=0;
+ el.onpointerdown=e=>{audio();x0=e.clientX;dx=0;try{el.setPointerCapture(e.pointerId)}catch{}};
+ el.onpointermove=e=>{if(x0===null)return;dx=clamp(e.clientX-x0,0,el.clientWidth-60);kn.style.transform=`translateX(${dx}px)`};
+ el.onpointerup=()=>{if(x0===null)return;x0=null;if(dx<6||dx>el.clientWidth*.45)start();else kn.style.transform=''};
+ el.onpointercancel=()=>{x0=null;kn.style.transform=''};el.onclick=e=>{if(e.detail===0)start()};
+}
+home();requestAnimationFrame(t=>{last=t;tick(t)});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({g:g&&run?g:null,s:fields.map(f=>f.score)}));
+const boot=d=>{if(d?.g){g=d.g;setFields(g.players);fields.forEach((f,i)=>f.score=d.s[i]||0);$('home').hidden=true;run=true;hud();pause()}};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body></html>
