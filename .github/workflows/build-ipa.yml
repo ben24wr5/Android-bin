@@ -7,15 +7,13 @@ permissions:
   contents: write
 jobs:
   ipa:
-    runs-on: macos-latest
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
-      - name: Use the newest Xcode on this machine
+      - name: Use the iOS 27.2 tools (the Duo needs 27.1 or newer to fill its screen)
         run: |
-          X=$(ls -d /Applications/Xcode_*.app | grep -vi -e beta -e candidate | sort -V | tail -1)
-          [ -n "$X" ] && sudo xcode-select -s "$X"
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
       - name: Build the app
         run: |
           set -euo pipefail
@@ -50,3 +48,34 @@ jobs:
           gh release create "build-${{ github.run_number }}" AndroidBin.ipa --target "$GITHUB_SHA" --latest \
             --title "Android Bin (build ${{ github.run_number }})" \
             --notes "Not signed by Apple. Install it with a sideloading app such as AltStore or Sideloadly, which signs it with your own Apple ID."
+
+  duo-check:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the iOS 27.2 tools (the Duo needs 27.1 or newer to fill its screen)
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+      - name: Run it on an iPhone Duo simulator
+        run: |
+          set -euo pipefail
+          APP=AndroidBin.app
+          mkdir -p "$APP"
+          xcrun --sdk iphonesimulator swiftc -O -parse-as-library -swift-version 5 \
+            -module-name AndroidBin -target arm64-apple-ios16.0-simulator ios/App.swift -o "$APP/AndroidBin"
+          cp ios/Info.plist ios/icons/*.png web/index.html "$APP/"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleSupportedPlatforms:0 iPhoneSimulator" "$APP/Info.plist"
+          codesign --force --sign - "$APP"
+          ID=$(xcrun simctl list devices available | grep 'iPhone Duo' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl launch "$ID" com.ben24wr5.androidbin
+          sleep 20
+          xcrun simctl io "$ID" screenshot duo.png
+          xcrun simctl spawn "$ID" launchctl list | grep androidbin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: duo-screenshot
+          path: duo.png
